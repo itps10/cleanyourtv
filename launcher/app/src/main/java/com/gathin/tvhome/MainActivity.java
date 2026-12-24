@@ -799,6 +799,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         btnInputs = findViewById(R.id.btnInputs);
         View btnSettings = findViewById(R.id.btnSettings);
+        View btnLiveTv = findViewById(R.id.btnLiveTv);
+        btnLiveTv.setVisibility(cfg.darkCards && !cfg.topMenu ? View.VISIBLE : View.GONE);
+        btnLiveTv.setOnClickListener(v -> openLiveTvShortcut());
         btnInputs.setOnClickListener(v -> showInputs());
         btnWifi.setOnClickListener(v -> openNetworkPill());
         btnVpn.setOnClickListener(v -> openVpnPill());
@@ -893,6 +896,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v.getId() == rightButton;
         };
         btnInputs.setOnKeyListener(pillKeys);
+        btnLiveTv.setOnKeyListener(pillKeys);
         btnWifi.setOnKeyListener(pillKeys);
         btnVpn.setOnKeyListener(pillKeys);
         btnSettings.setOnKeyListener(pillKeys);
@@ -900,7 +904,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnLibraryTop.setOnKeyListener(pillKeys);
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
         if (advancedEffects) {
-            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings));
+            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnLiveTv, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings));
             pills.addAll(topAppButtons);
             for (View button : pills) {
                 button.setOnFocusChangeListener((view, focused) -> view.animate()
@@ -3371,13 +3375,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         boolean connectedOnly = inputsConnectedOnly;
         List<View> folded = new ArrayList<>();
         boolean sawNonHdmi = false;
-        // An explicit root URI asks the Live TV app to leave any HDMI source selected by its own UI.
-        boolean rootChannel = TvContract.Channels.CONTENT_URI.toString().equals(liveTvInputId);
         String tunerId = null;
-        boolean tunerIsHw = false;
-        boolean tunerIsAnalog = false;
         if (tim != null) {
             List<TvInputInfo> inputs = new ArrayList<>(tim.getTvInputList());
+            tunerId = selectLiveTuner(inputs);
             // HDMI ports first in port order, then AV and the rest.
             Collections.sort(inputs, (a, b) -> {
                 boolean ha = a.getType() == TvInputInfo.TYPE_HDMI, hb = b.getType() == TvInputInfo.TYPE_HDMI;
@@ -3410,27 +3411,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
             boolean hdmiStateBogus = hdmiPorts > 1 && hdmiConnected == hdmiPorts;
             for (TvInputInfo info : inputs) {
-                if (info.getType() == TvInputInfo.TYPE_TUNER
-                        && (info.getServiceInfo().applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0
-                        && (liveTvInputId.isEmpty() || rootChannel || liveTvInputId.equals(info.getId()))) {
-                    // Prefer a hardware tuner: the framework names those ".../HW<n>". System apps such as
-                    // AirPlay also register software inputs of type TUNER and may sort first (seen on TCL G05).
-                    // Among tuners of the same kind, skip an analog input when another is present.
-                    // MediaTek names them AnalogInputService and TunerInputService; alphabetical order
-                    // would pick the analog one, and Live TV then opens a dead ATV source.
-                    boolean hw = info.getId().matches(".*/HW\\d+$");
-                    boolean analog = info.getId().toLowerCase(Locale.ROOT).contains("analog");
-                    boolean better = tunerId == null
-                            || (hw && !tunerIsHw)
-                            || (hw == tunerIsHw && tunerIsAnalog && !analog)
-                            || (hw == tunerIsHw && analog == tunerIsAnalog
-                                    && info.getId().compareTo(tunerId) < 0);
-                    if (better) {
-                        tunerId = info.getId();
-                        tunerIsHw = hw;
-                        tunerIsAnalog = analog;
-                    }
-                }
                 // Inputs hidden in the TV's Settings > Inputs stay out of the menu too.
                 if (!info.isPassthroughInput() || info.isHidden(this)) continue;
                 // input_sources can leave out ports the board reports but the set does not have ("HW8=-").
@@ -3506,6 +3486,75 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (rows.getChildCount() == 0 && !sourcePanelService.isEmpty()) {
             addInputRow(rows, popup, R.drawable.ic_input, getString(R.string.inputs), -1, this::openSourcePanel);
         }
+        Intent liveTv = tunedLiveTvIntent(tunerId);
+        if (liveTv != null) {
+            if (rows.getChildCount() > 0) addSeparator(rows);
+            final Intent liveTvIntent = liveTv;
+            addInputRow(rows, popup, R.drawable.ic_livetv, getString(R.string.live_tv), -1, () -> open(liveTvIntent));
+        }
+        if (rows.getChildCount() == 0) {
+            Toast.makeText(this, R.string.no_inputs, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Fit the widest row: TVs that report a status on every port (Sony) would otherwise squeeze the names out.
+        panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        popup.setWidth(Math.max(width, Math.min(panel.getMeasuredWidth(), (int) (360 * density))));
+
+        int alignment = getResources().getBoolean(R.bool.rtl_menu_bar) != underGear ? Gravity.END : Gravity.START;
+        dropIn(popup, panel, anchor, alignment);
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            View child = rows.getChildAt(i);
+            if (child.getVisibility() == View.VISIBLE && child.isFocusable()) { child.requestFocus(); break; }
+        }
+    }
+
+    private void openLiveTvShortcut() {
+        TvInputManager inputs = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
+        Intent intent = tunedLiveTvIntent(inputs == null ? null : selectLiveTuner(inputs.getTvInputList()));
+        if (intent == null && !liveTvPkg.isEmpty()) {
+            intent = getPackageManager().getLaunchIntentForPackage(liveTvPkg);
+        }
+        if (intent == null) {
+            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        open(intent);
+    }
+
+    private String selectLiveTuner(List<TvInputInfo> inputs) {
+        boolean rootChannel = TvContract.Channels.CONTENT_URI.toString().equals(liveTvInputId);
+        String tunerId = null;
+        boolean tunerIsHw = false;
+        boolean tunerIsAnalog = false;
+        for (TvInputInfo info : inputs) {
+            if (info.getType() == TvInputInfo.TYPE_TUNER
+                    && (info.getServiceInfo().applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                    && (liveTvInputId.isEmpty() || rootChannel || liveTvInputId.equals(info.getId()))) {
+                // Prefer a hardware tuner: the framework names those ".../HW<n>". System apps such as
+                // AirPlay also register software inputs of type TUNER and may sort first (seen on TCL G05).
+                // Among tuners of the same kind, skip an analog input when another is present.
+                // MediaTek names them AnalogInputService and TunerInputService; alphabetical order
+                // would pick the analog one, and Live TV then opens a dead ATV source.
+                boolean hw = info.getId().matches(".*/HW\\d+$");
+                boolean analog = info.getId().toLowerCase(Locale.ROOT).contains("analog");
+                boolean better = tunerId == null
+                        || (hw && !tunerIsHw)
+                        || (hw == tunerIsHw && tunerIsAnalog && !analog)
+                        || (hw == tunerIsHw && analog == tunerIsAnalog
+                                && info.getId().compareTo(tunerId) < 0);
+                if (better) {
+                    tunerId = info.getId();
+                    tunerIsHw = hw;
+                    tunerIsAnalog = analog;
+                }
+            }
+        }
+        return tunerId;
+    }
+
+    private Intent tunedLiveTvIntent(String tunerId) {
+        boolean rootChannel = TvContract.Channels.CONTENT_URI.toString().equals(liveTvInputId);
         Intent liveTv = liveTvIntent();
         if (liveTv != null && tunerId != null) {
             // Tune that input only when the Live TV package itself handles the URI.
@@ -3531,26 +3580,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         : tuned;
             }
         }
-        if (liveTv != null) {
-            if (rows.getChildCount() > 0) addSeparator(rows);
-            final Intent liveTvIntent = liveTv;
-            addInputRow(rows, popup, R.drawable.ic_livetv, getString(R.string.live_tv), -1, () -> open(liveTvIntent));
-        }
-        if (rows.getChildCount() == 0) {
-            Toast.makeText(this, R.string.no_inputs, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        // Fit the widest row: TVs that report a status on every port (Sony) would otherwise squeeze the names out.
-        panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        popup.setWidth(Math.max(width, Math.min(panel.getMeasuredWidth(), (int) (360 * density))));
-
-        int alignment = getResources().getBoolean(R.bool.rtl_menu_bar) != underGear ? Gravity.END : Gravity.START;
-        dropIn(popup, panel, anchor, alignment);
-        for (int i = 0; i < rows.getChildCount(); i++) {
-            View child = rows.getChildAt(i);
-            if (child.getVisibility() == View.VISIBLE && child.isFocusable()) { child.requestFocus(); break; }
-        }
+        return liveTv;
     }
 
     private static void fold(View view, List<View> folded) {

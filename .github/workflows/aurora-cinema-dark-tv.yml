@@ -1,0 +1,54 @@
+name: Publicar Aurora Cinema Dark TV
+on:
+  push:
+    branches: [aurora-cinema-dark-tv]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/aurora-cinema-dark-tv'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Preparar Android SDK
+        run: |
+          sdk_home="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          sdkmanager_path="$(find "$sdk_home/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$sdkmanager_path"
+          yes | "$sdkmanager_path" --licenses > /dev/null || true
+          "$sdkmanager_path" --install 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Compilar e testar
+        working-directory: launcher
+        run: |
+          bash gradlew --no-daemon --console=plain \
+            -PlauncherApplicationId=com.gathin.tvhome.aurora.dark.live \
+            testReleaseUnitTest lintRelease assembleRelease
+      - name: Montar instalador
+        run: |
+          mkdir Aurora_Philco_Dark_TV
+          cp scripts/aurora-cinema-dark-tv/{instalar.sh,LEIA-ME.txt,config.json} Aurora_Philco_Dark_TV/
+          cp scripts/aurora-cinema-dark-v2/montanhas.jpg Aurora_Philco_Dark_TV/
+          cp LICENSE Aurora_Philco_Dark_TV/LICENCA.txt
+          cp launcher/{FONT-LICENSE-OFL.txt,ICONS-LICENSE-FLUENT-EMOJI.txt} Aurora_Philco_Dark_TV/
+          cp launcher/app/build/outputs/apk/release/app-release.apk Aurora_Philco_Dark_TV/aurora-cinema-dark-tv.apk
+          zip -q -r Aurora_Philco_Dark_TV.zip Aurora_Philco_Dark_TV
+          unzip -tq Aurora_Philco_Dark_TV.zip
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: aurora-cinema-dark-tv
+          target_commitish: ${{ github.sha }}
+          name: Aurora Cinema Dark TV para Philco
+          make_latest: false
+          body: |
+            Atalho TV ao vivo, cards pretos com logotipos coloridos e a foto das montanhas nas cores originais.
+            O instalador pelo Termux define o Aurora como tela inicial padrão.
+          files: Aurora_Philco_Dark_TV.zip
+          fail_on_unmatched_files: true

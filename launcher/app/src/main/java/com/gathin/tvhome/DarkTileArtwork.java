@@ -3,107 +3,68 @@ package com.gathin.tvhome;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
-import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
-import android.text.TextPaint;
-import android.text.TextUtils;
 
-/** Horizontal artwork for the dark theme. The card supplies its own background and focus outline. */
+/** Fits a brand wordmark or the installed app icon inside a full dark TV card. */
 final class DarkTileArtwork extends Drawable {
     private static final int WIDTH = 400;
     private static final int HEIGHT = 225;
-    private static final int DARK_INK = 0xFFFAF8F1;
-    private static final Typeface LABEL_FACE = Typeface.create("sans-serif-condensed", Typeface.BOLD);
-    private static final ColorMatrixColorFilter MONOCHROME = monochromeFilter();
+    private final Drawable logo;
+    private final boolean wordmark;
 
-    private final Drawable foreground;
-    private final CharSequence label;
-    private final float labelX;
-    private final float labelBaseline;
-    private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-    private final boolean wordmarkOnly;
-
-    static Drawable forApp(Context context, String pkg, String label, Drawable icon) {
-        if ("com.disney.disneyplus".equals(pkg)) {
-            return new DarkTileArtwork(context.getDrawable(R.drawable.dark_disney_wordmark), "", true);
-        }
+    static Drawable forApp(Context context, String pkg, Drawable icon) {
+        int brand = logoResource(pkg);
+        if (brand != 0) return new DarkTileArtwork(context.getDrawable(brand), true);
         Drawable foreground = icon instanceof AdaptiveIconDrawable ? ((AdaptiveIconDrawable) icon).getForeground() : icon;
-        if (foreground == null) foreground = icon;
-        return new DarkTileArtwork(foreground, label, false);
+        return new DarkTileArtwork(foreground == null ? icon : foreground, false);
     }
 
-    private DarkTileArtwork(Drawable foreground, String name, boolean wordmarkOnly) {
-        this.foreground = foreground.mutate();
-        this.wordmarkOnly = wordmarkOnly;
-        paint.setColor(DARK_INK);
-        paint.setTypeface(LABEL_FACE);
-        if (wordmarkOnly) {
-            this.label = "";
-            labelX = labelBaseline = 0;
-            fit(this.foreground, new RectF(22, 16, WIDTH - 22, HEIGHT - 16));
-            return;
+    private static int logoResource(String pkg) {
+        switch (pkg) {
+            case "com.disney.disneyplus": return R.drawable.dark_disney_wordmark;
+            case "com.netflix.ninja": return R.drawable.dark_netflix_wordmark;
+            case "com.amazon.amazonvideo.livingroom": return R.drawable.dark_prime_wordmark;
+            case "com.wbd.stream":
+            case "com.hbo.hbonow":
+            case "com.hbo.hbonow.tv": return R.drawable.dark_hbo_wordmark;
+            case "com.google.android.youtube.tv": return R.drawable.dark_youtube_wordmark;
+            case "com.google.android.youtube.tvmusic":
+            case "com.google.android.apps.youtube.music": return R.drawable.dark_music_wordmark;
+            default: return 0;
         }
-        this.foreground.setColorFilter(MONOCHROME);
-        fit(this.foreground, new RectF(18, 36, 154, HEIGHT - 36));
-        labelX = 164;
-        float available = WIDTH - labelX - 18;
-        paint.setTextSize(50);
-        float measured = paint.measureText(name);
-        if (measured > available) paint.setTextSize(Math.max(33f, 50f * available / measured));
-        this.label = TextUtils.ellipsize(name, paint, available, TextUtils.TruncateAt.END);
-        labelBaseline = (HEIGHT - paint.ascent() - paint.descent()) / 2f;
     }
 
-    private static void fit(Drawable image, RectF area) {
-        int width = image.getIntrinsicWidth();
-        int height = image.getIntrinsicHeight();
-        float aspect = width > 0 && height > 0 ? width / (float) height : 1f;
-        float fittedWidth = Math.min(area.width(), area.height() * aspect);
-        float fittedHeight = fittedWidth / aspect;
-        image.setBounds(Math.round(area.centerX() - fittedWidth / 2),
-                Math.round(area.centerY() - fittedHeight / 2),
-                Math.round(area.centerX() + fittedWidth / 2),
-                Math.round(area.centerY() + fittedHeight / 2));
+    private DarkTileArtwork(Drawable logo, boolean wordmark) {
+        this.logo = logo.mutate();
+        this.wordmark = wordmark;
     }
 
-    private static ColorMatrixColorFilter monochromeFilter() {
-        ColorMatrix saturation = new ColorMatrix();
-        saturation.setSaturation(0f);
-        float offset = 16f;
-        saturation.postConcat(new ColorMatrix(new float[]{
-                1, 0, 0, 0, offset, 0, 1, 0, 0, offset,
-                0, 0, 1, 0, offset, 0, 0, 0, 1, 0
-        }));
-        return new ColorMatrixColorFilter(saturation);
+    @Override protected void onBoundsChange(Rect bounds) {
+        int w = logo.getIntrinsicWidth();
+        int h = logo.getIntrinsicHeight();
+        float aspect = w > 0 && h > 0 ? w / (float) h : 1f;
+        float width = Math.min(bounds.width() * (wordmark ? .88f : .82f), bounds.height() * .82f * aspect);
+        float height = width / aspect;
+        logo.setBounds(Math.round(bounds.exactCenterX() - width / 2),
+                Math.round(bounds.exactCenterY() - height / 2),
+                Math.round(bounds.exactCenterX() + width / 2),
+                Math.round(bounds.exactCenterY() + height / 2));
     }
 
     @Override public void draw(Canvas canvas) {
-        Rect bounds = getBounds();
-        if (bounds.isEmpty()) return;
-        int save = canvas.save();
-        canvas.translate(bounds.left, bounds.top);
-        canvas.scale(bounds.width() / (float) WIDTH, bounds.height() / (float) HEIGHT);
-        foreground.draw(canvas);
-        if (!wordmarkOnly) canvas.drawText(label, 0, label.length(), labelX, labelBaseline, paint);
-        canvas.restoreToCount(save);
+        logo.draw(canvas);
     }
 
     @Override public void setAlpha(int alpha) {
-        foreground.setAlpha(alpha);
-        paint.setAlpha(alpha);
+        logo.setAlpha(alpha);
         invalidateSelf();
     }
 
     @Override public void setColorFilter(ColorFilter filter) {
-        foreground.setColorFilter(filter == null && !wordmarkOnly ? MONOCHROME : filter);
-        paint.setColorFilter(filter);
+        logo.setColorFilter(filter);
         invalidateSelf();
     }
 

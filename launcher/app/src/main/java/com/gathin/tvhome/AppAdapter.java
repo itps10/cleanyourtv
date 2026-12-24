@@ -347,7 +347,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 }
             }
             if (darkCards && card == null) {
-                banner = DarkTileArtwork.forApp(ctx, pkg, label, icon);
+                banner = DarkTileArtwork.forApp(ctx, pkg, icon);
             }
             if (auroraFloating && card == null) {
                 android.util.Log.i("AuroraArtwork",
@@ -541,6 +541,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
         h.card.setVisibility(View.VISIBLE);
         h.card.setFocusable(true);
+        if (darkCards) h.card.setContentDescription(e.label);
         h.name.setText(e.name);
         // The dock has no labels, unless always_show_names asks for them (DockDecoration then makes room in the band).
         // In a single row every tile is the dock's kind: the big title above names it.
@@ -1018,9 +1019,9 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         int stroke = Math.max(1, Math.round(density));
         StateListDrawable background = new StateListDrawable();
         background.addState(new int[]{android.R.attr.state_focused},
-                darkCard(radius, stroke, 0xFF171717, 0xFF000000, 0xFFE9E4DA));
+                darkCard(radius, stroke, 0xFF000000, 0xFF000000, 0xFFE9E4DA));
         background.addState(new int[0],
-                darkCard(radius, stroke, 0xFF111111, 0xFF000000, 0xFF575757));
+                darkCard(radius, stroke, 0xFF000000, 0xFF000000, 0xFF575757));
         return background;
     }
 

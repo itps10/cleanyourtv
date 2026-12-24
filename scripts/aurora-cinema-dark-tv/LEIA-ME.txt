@@ -1,0 +1,16 @@
+Aurora Cinema Dark TV • Philco AI PONT
+
+O botão TV ao vivo fica ao lado de Entradas e abre o sintonizador da TV.
+Nos cards pretos, as marcas ficam nas cores de origem, sem legenda interna duplicada.
+O instalador aplica o tema, abre o Aurora e confirma o Aurora como tela inicial padrão.
+
+Execute em um terminal com ADB:
+  bash instalar.sh IP_DA_TV:5555
+
+Marcas dos aplicativos e arquivos fonte
+Netflix: https://commons.wikimedia.org/wiki/File:Netflix_2015_logo.svg
+Prime Video: https://commons.wikimedia.org/wiki/File:Prime_Video_logo_(2024).svg
+HBO Max: https://commons.wikimedia.org/wiki/File:HBO_Max_(2025).svg
+YouTube: https://commons.wikimedia.org/wiki/File:YouTube_2024_(white_text).svg
+YouTube Music: https://commons.wikimedia.org/wiki/File:YouTube_Music_short_logo_with_white_wordmark.svg
+Disney+: https://commons.wikimedia.org/wiki/File:Disney%2B_2024.svg

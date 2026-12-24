@@ -348,6 +348,14 @@
                     android:nextFocusDown="@+id/grid" />
 
                 <TextView
+                    android:id="@+id/btnLiveTv"
+                    style="@style/TopButton"
+                    android:text="@string/live_tv"
+                    android:drawableStart="@drawable/ic_livetv"
+                    android:nextFocusDown="@id/grid"
+                    android:visibility="gone" />
+
+                <TextView
                     android:id="@+id/btnWifi"
                     style="@style/TopButton"
                     android:maxWidth="180dp"
