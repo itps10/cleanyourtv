@@ -1,0 +1,10 @@
+Aurora Cinema Dark TV • edição de contraste para Philco AI PONT
+
+Os logos têm folga ao redor e mantêm as cores da versão anterior.
+Relógio, data, Entradas, TV ao vivo e Wi-Fi usam preto sobre o céu claro.
+O papel de parede é o mesmo da versão anterior.
+
+Execute com ADB:
+  bash instalar.sh IP_DA_TV:5555
+
+O script confirma o Aurora como tela inicial e o abre ao final.

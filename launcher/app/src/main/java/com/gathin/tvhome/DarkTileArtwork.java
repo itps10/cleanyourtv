@@ -46,7 +46,7 @@ final class DarkTileArtwork extends Drawable {
         int w = logo.getIntrinsicWidth();
         int h = logo.getIntrinsicHeight();
         float aspect = w > 0 && h > 0 ? w / (float) h : 1f;
-        float width = Math.min(bounds.width() * (wordmark ? .88f : .82f), bounds.height() * .82f * aspect);
+        float width = Math.min(bounds.width() * (wordmark ? .74f : .68f), bounds.height() * .68f * aspect);
         float height = width / aspect;
         logo.setBounds(Math.round(bounds.exactCenterX() - width / 2),
                 Math.round(bounds.exactCenterY() - height / 2),

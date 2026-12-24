@@ -534,13 +534,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!cfg.dockTitle) hero.setVisibility(View.GONE);
         greeting = findViewById(R.id.greeting);
         clockBlock = findViewById(R.id.leftBlock);
-        greetingColor = greeting.getCurrentTextColor();
         if (!cfg.showGreeting) greeting.setVisibility(View.GONE);
-        if (cfg.headerWhite) {
+        if (cfg.headerBlack) {
+            for (int id : new int[]{R.id.clock, R.id.date, R.id.greeting, R.id.ampm, R.id.shamsiDate, R.id.lunarDate}) {
+                TextView label = findViewById(id);
+                label.setTextColor(Color.BLACK);
+            }
+            findViewById(R.id.clockDivider).setBackgroundColor(0x66000000);
+        } else if (cfg.headerWhite) {
             // The clock's own white for the date and the line before it, instead of their dimmed whites.
             ((TextView) findViewById(R.id.date)).setTextColor(Color.WHITE);
             findViewById(R.id.clockDivider).setBackgroundColor(Color.WHITE);
         }
+        greetingColor = greeting.getCurrentTextColor();
         if (getResources().getBoolean(R.bool.rtl_menu_bar)) {
             // Center Hebrew greetings over the numeric time, independent of a visible AM/PM label. The clock's row
             // is watched too: date_below_clock can move the whole row right under a wider date.
@@ -835,7 +841,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
         wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;
-        if (cfg.wifiStatusColor) {
+        if (cfg.headerBlack) {
+            ColorStateList ink = ColorStateList.valueOf(Color.BLACK);
+            for (View control : new View[]{btnInputs, btnLiveTv, btnWifi, btnLibraryTop, btnSettings, btnReorder}) {
+                if (control instanceof TextView) {
+                    TextView pill = (TextView) control;
+                    pill.setTextColor(ink);
+                    pill.setCompoundDrawableTintList(ink);
+                }
+            }
+        } else if (cfg.wifiStatusColor) {
             wifiPlainTint = btnWifi.getCompoundDrawableTintList();
             wifiOnlineTint = getColorStateList(R.color.pill_icon_online);
             if (cfg.wifiStatusWarnings) {
