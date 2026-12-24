@@ -1,0 +1,21 @@
+Aurora Cinema Dark 2 • Philco AI PONT
+
+Os cards têm arte horizontal sobre fundo preto e o mesmo formato retangular.
+O Disney+ usa a marca em branco com arco azul. Os outros apps combinam
+seu ícone em tons de cinza com o nome, dimensionados para cada retângulo.
+O papel de parede mantém o JPEG original e a intensidade de cor.
+
+Extraia este ZIP em Downloads e execute no Termux:
+
+  cd ~/downloads/Aurora_Philco_Dark_2
+  bash instalar.sh IP_DA_TV:5555
+
+O Aurora Cinema Dark 2 usa um identificador próprio para coexistir com as
+versões anteriores. Depois de conferir a prévia, você pode ativá-lo no Home:
+
+  adb -s IP_DA_TV:5555 shell cmd package set-home-activity --user 0 com.gathin.tvhome.aurora.dark.full/com.gathin.tvhome.MainActivity
+
+Disney+ • Arte oficial de 2024, adaptada em branco e azul para o fundo preto.
+https://commons.wikimedia.org/wiki/File:Disney%2B_2024.svg
+Referência visual
+https://br.pinterest.com/pin/74239093847686329/

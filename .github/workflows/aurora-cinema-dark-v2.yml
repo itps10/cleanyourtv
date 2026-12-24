@@ -1,0 +1,49 @@
+name: Publicar Aurora Cinema Dark 2
+on:
+  push:
+    branches: [aurora-cinema-dark-v2]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/aurora-cinema-dark-v2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Preparar Android SDK
+        run: |
+          sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Compilar e testar
+        working-directory: launcher
+        run: |
+          bash gradlew --no-daemon --console=plain \
+            -PlauncherApplicationId=com.gathin.tvhome.aurora.dark.full \
+            testReleaseUnitTest lintRelease assembleRelease
+      - name: Montar instalador
+        run: |
+          mkdir Aurora_Philco_Dark_2
+          cp scripts/aurora-cinema-dark-v2/{instalar.sh,LEIA-ME.txt,config.json,montanhas.jpg} Aurora_Philco_Dark_2/
+          cp LICENSE Aurora_Philco_Dark_2/LICENCA.txt
+          cp launcher/{FONT-LICENSE-OFL.txt,ICONS-LICENSE-FLUENT-EMOJI.txt} Aurora_Philco_Dark_2/
+          cp launcher/app/build/outputs/apk/release/app-release.apk Aurora_Philco_Dark_2/aurora-cinema-dark-2.apk
+          zip -q -r Aurora_Philco_Dark_2.zip Aurora_Philco_Dark_2
+          unzip -tq Aurora_Philco_Dark_2.zip
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: aurora-cinema-dark-v2
+          target_commitish: ${{ github.sha }}
+          name: Aurora Cinema Dark 2 para Philco
+          make_latest: false
+          body: |
+            Cards retangulares pretos, marcas maiores e foto das montanhas nas cores originais.
+            Instale o pacote pelo Termux. O arquivo LEIA-ME.txt inclui a ativação do botão Home.
+          files: Aurora_Philco_Dark_2.zip
+          fail_on_unmatched_files: true

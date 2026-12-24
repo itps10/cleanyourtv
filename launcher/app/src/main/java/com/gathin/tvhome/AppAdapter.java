@@ -16,6 +16,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -218,6 +219,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final Map<String, String> appLabels, appBanners;
     /** Every app tile is its icon on a card tinted from that icon, never its banner (config.xml, uniform_tiles). */
     private final boolean uniformTiles;
+    private final boolean darkCards;
     /** Aurora: one transparent wordmark row over a photograph; separate from coloured uniform tiles. */
     private final boolean auroraFloating;
     /** Packages drawn from their icon and name even when they have a banner (config.xml icon_tiles). */
@@ -249,7 +251,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.tileMenu = cfg.tileMenu;
         this.appLabels = cfg.appLabels;
         this.appBanners = cfg.appBanners;
-        this.uniformTiles = cfg.uniformTiles;
+        this.darkCards = cfg.darkCards;
+        this.uniformTiles = cfg.uniformTiles && !darkCards;
         this.auroraFloating = cfg.singleRow && !cfg.uniformTiles;
         // Tiles keep their identity across reload(), so a focused tile stays on its app instead of
         // its view being rebound to whatever app now sits in that slot.
@@ -303,7 +306,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             // Aurora: curated, vector-drawn platform tiles supersede the app's original
             // icon whenever uniform_tiles is enabled. Unrecognised apps keep the native icon.
             // Module cards keep their own content and rendering rules.
-            if (auroraFloating && card == null) {
+            if (darkCards && card == null) {
+                // Resolve the native icon below for the horizontal dark artwork.
+                banner = null;
+            } else if (auroraFloating && card == null) {
                 // IMPORTANT: the former build called loadLogo(), then kept the
                 // 48dp legacy icon view. On TV firmware this often produces an
                 // empty/near-invisible logo. Fetch the actual TV banner when
@@ -339,6 +345,9 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                         icon = ctx.getDrawable(android.R.drawable.sym_def_app_icon);
                     }
                 }
+            }
+            if (darkCards && card == null) {
+                banner = DarkTileArtwork.forApp(ctx, pkg, label, icon);
             }
             if (auroraFloating && card == null) {
                 android.util.Log.i("AuroraArtwork",
@@ -474,14 +483,14 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         name.setLayoutParams(nameLp);
         // A sideways row would stretch a match_parent item across the whole screen: give it a grid column's width.
         if (singleRow) v.getLayoutParams().width = inner / dockSize;
-        if (auroraFloating) {
+        if (auroraFloating || darkCards) {
             // Previously the 7-column layout shrank an app's official icon to
             // about 25dp. It could look like an empty card. Keep the real
             // icon prominent and CENTERED regardless of column count.
             ImageView icon = v.findViewById(R.id.icon);
             FrameLayout.LayoutParams iconLp = (FrameLayout.LayoutParams) icon.getLayoutParams();
-            iconLp.width = Math.round(w * 0.58f);
-            iconLp.height = Math.round(h * 0.84f);
+            iconLp.width = darkCards ? Math.round(h * 0.64f) : Math.round(w * 0.58f);
+            iconLp.height = darkCards ? iconLp.width : Math.round(h * 0.84f);
             iconLp.gravity = android.view.Gravity.CENTER;
             iconLp.bottomMargin = 0;
             icon.setLayoutParams(iconLp);
@@ -489,8 +498,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
             ImageView banner = v.findViewById(R.id.banner);
-            banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            banner.setPadding(Math.round(w * 0.075f), Math.round(h * 0.13f),
+            banner.setScaleType(darkCards ? ImageView.ScaleType.FIT_XY : ImageView.ScaleType.FIT_CENTER);
+            if (!darkCards) banner.setPadding(Math.round(w * 0.075f), Math.round(h * 0.13f),
                     Math.round(w * 0.075f), Math.round(h * 0.13f));
         } else if (uniformTiles) {
             // tvOS-style tile: a large centred mark, no caption inside the card.
@@ -510,6 +519,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             View label = v.findViewById(R.id.label);
             label.setPadding(label.getPaddingLeft(), label.getPaddingTop(), label.getPaddingRight(), Math.round(4f * density));
         }
+        if (darkCards) card.setBackground(darkCardBackground(w, density));
         return new Holder(v, listener, animations, advancedEffects, reducedMotion, restNameAlpha, focusOvershoot);
     }
 
@@ -547,7 +557,9 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.banner.setScaleY(focused && advancedEffects ? 1.035f : 1f);
         // A fully opaque banner covers the whole card (centerCrop), so the card's own fill under it is drawn for
         // nothing on every frame; keep it under banners with transparent parts and under icon tiles.
-        if (auroraFloating) {
+        if (darkCards) {
+            h.card.setBackground(h.cardBackground);
+        } else if (auroraFloating) {
             AuroraGlassCard tile = new AuroraGlassCard(e.pkg, auroraAppColorAt(position));
             tile.setSelected(focused);
             h.card.setBackground(tile);
@@ -580,7 +592,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     : ctx.getDrawable(android.R.drawable.sym_def_app_icon));
             h.icon.setVisibility(View.VISIBLE);
             h.label.setText(e.label);
-            h.label.setVisibility((uniformTiles || auroraFloating) ? View.GONE : View.VISIBLE);
+            h.label.setVisibility((uniformTiles || auroraFloating || darkCards) ? View.GONE : View.VISIBLE);
         }
         h.card.setOnClickListener(v -> launch(e));
         h.card.setOnLongClickListener(v -> {
@@ -999,6 +1011,25 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     /** Corner radius for a tile of this width: 16dp at the design width, proportionally less when smaller. */
     static float cornerRadius(int tileWidthPx, float density) {
         return 16f * density * Math.min(1f, tileWidthPx / (DESIGN_W_DP * density));
+    }
+
+    private static Drawable darkCardBackground(int width, float density) {
+        float radius = cornerRadius(width, density);
+        int stroke = Math.max(1, Math.round(density));
+        StateListDrawable background = new StateListDrawable();
+        background.addState(new int[]{android.R.attr.state_focused},
+                darkCard(radius, stroke, 0xFF171717, 0xFF000000, 0xFFE9E4DA));
+        background.addState(new int[0],
+                darkCard(radius, stroke, 0xFF111111, 0xFF000000, 0xFF575757));
+        return background;
+    }
+
+    private static GradientDrawable darkCard(float radius, int stroke, int top, int bottom, int border) {
+        GradientDrawable card = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{top, bottom});
+        card.setCornerRadius(radius);
+        card.setStroke(stroke, border);
+        return card;
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
