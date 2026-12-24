@@ -19,7 +19,11 @@ jobs:
           java-version: '17'
       - name: Preparar Android SDK
         run: |
-          sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+          sdk_home="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          sdkmanager_path="$(find "$sdk_home/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$sdkmanager_path"
+          yes | "$sdkmanager_path" --licenses > /dev/null || true
+          "$sdkmanager_path" --install 'platforms;android-34' 'build-tools;34.0.0'
       - name: Compilar e testar
         working-directory: launcher
         run: |
