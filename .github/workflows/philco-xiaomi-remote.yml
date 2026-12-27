@@ -1,0 +1,35 @@
+name: Publicar pareamento Xiaomi para Philco
+on:
+  push:
+    branches: [philco-xiaomi-remote]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Preparar SDK Android
+        run: |
+          sdk_home="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          sdkmanager_path="$(find "$sdk_home/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$sdkmanager_path"
+          yes | "$sdkmanager_path" --licenses > /dev/null || true
+          "$sdkmanager_path" --install 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Compilar e verificar
+        run: |
+          bash launcher/gradlew -p addons/xiaomi-remote-pair --no-daemon --console=plain assembleRelease lintRelease
+          cp addons/xiaomi-remote-pair/app/build/outputs/apk/release/app-release.apk Philco_Xiaomi_RC.apk
+      - name: Publicar APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: philco-xiaomi-remote-v1
+          target_commitish: ${{ github.sha }}
+          name: Parear controle Xiaomi na Philco
+          make_latest: false
+          files: Philco_Xiaomi_RC.apk
+          fail_on_unmatched_files: true
