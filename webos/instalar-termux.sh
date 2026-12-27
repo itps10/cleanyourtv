@@ -34,12 +34,41 @@ ssh_options=(
   -o ControlMaster=auto -o ControlPersist=10m -o "ControlPath=$HOME/.ssh/aurora-lg-%C"
   -i "$key"
 )
-remote_install=$(cat <<'REMOTE'
-mkdir -p /media/developer/temp &&
-cat > /media/developer/temp/aurora-cinema-lg.ipk &&
-luna-send-pub -i luna://com.webos.appInstallService/dev/install '{"id":"com.ares.defaultName","ipkUrl":"/media/developer/temp/aurora-cinema-lg.ipk","subscribe":true}'
+target="prisoner@$tv_ip"
+ipk="$tmp_dir/aurora-cinema-lg.ipk"
+remote_ipk='/media/developer/temp/aurora-cinema-lg.ipk'
+
+printf '%s\n' '1/3 Conectando à LG. Digite a passphrase se o SSH pedir.'
+identity=$(ssh "${ssh_options[@]}" "$target" id)
+if [[ "$identity" != uid=* ]]; then
+  printf '%s\n' 'O SSH não confirmou a sessão na LG.' >&2
+  exit 1
+fi
+printf '%s\n' 'SSH conectado.'
+
+printf '%s\n' '2/3 Enviando o Aurora Cinema.'
+local_size=$(wc -c < "$ipk" | tr -d '[:space:]')
+remote_size=$(ssh "${ssh_options[@]}" "$target" "mkdir -p /media/developer/temp && cat > '$remote_ipk' && wc -c < '$remote_ipk'" < "$ipk" | tr -d '[:space:]')
+if [[ "$remote_size" != "$local_size" ]]; then
+  printf 'Transferência incompleta. A TV recebeu %s de %s bytes.\n' "${remote_size:-0}" "$local_size" >&2
+  exit 1
+fi
+printf 'Pacote recebido. %s bytes.\n' "$local_size"
+
+printf '%s\n' '3/3 Instalando no webOS.'
+install_request=$(cat <<'REMOTE'
+/usr/bin/luna-send-pub -i -f luna://com.webos.appInstallService/dev/install '{"id":"com.ares.defaultName","ipkUrl":"/media/developer/temp/aurora-cinema-lg.ipk","subscribe":true}'
 REMOTE
 )
+if ! timeout 30s ssh -n "${ssh_options[@]}" "$target" "$install_request" | tee "$tmp_dir/luna.log"; then
+  printf '%s\n' 'Verificando o registro do app na LG.'
+fi
 
-printf '%s\n' 'Digite a passphrase da TV se o SSH pedir.' 'Quando aparecer installed, abra Aurora Cinema no Home da LG. Se o log continuar aberto, pressione Ctrl+C.'
-ssh "${ssh_options[@]}" "prisoner@$tv_ip" "$remote_install" < "$tmp_dir/aurora-cinema-lg.ipk"
+list_request="/usr/bin/luna-send-pub -n 1 -f luna://com.webos.applicationManager/dev/listApps '{}'"
+if grep -Eiq '"state"[[:space:]]*:[[:space:]]*"(installed|success)"' "$tmp_dir/luna.log" ||
+   timeout 8s ssh -n "${ssh_options[@]}" "$target" "$list_request" | grep -q 'br[.]igortv[.]aurora'; then
+  printf '%s\n' 'Aurora Cinema instalado. Abra o app pelo Home da LG.'
+else
+  printf '%s\n' 'A LG não confirmou a instalação. Confira a resposta do webOS acima.' >&2
+  exit 1
+fi
