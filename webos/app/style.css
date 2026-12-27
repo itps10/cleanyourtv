@@ -1,0 +1,70 @@
+@font-face { font-family: Outfit; src: url("assets/outfit.woff") format("woff"); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { width: 100%; height: 100%; }
+body {
+  margin: 0; overflow: hidden; color: #f7f7f7; background: #101010 url("assets/montanhas.jpg") center center / cover no-repeat;
+  font: 22px Outfit, Arial, sans-serif;
+}
+button { cursor: pointer; font: inherit; }
+.top { position: absolute; top: 5.4%; left: 4%; right: 4%; height: 90px; color: #141414; }
+.quick { float: left; white-space: nowrap; }
+.quick button, .network {
+  display: inline-block; vertical-align: middle; border: 1px solid rgba(25,25,25,.23);
+  color: #141414; background: rgba(255,255,255,.58); border-radius: 12px; padding: 9px 13px; font-size: 19px;
+}
+.quick button { margin-right: 5px; }
+.top-right { float: right; white-space: nowrap; }
+.network, .date { display: inline-block; vertical-align: middle; }
+.date { text-align: right; margin-left: 13px; line-height: 1; }
+#time { font-size: 55px; letter-spacing: -2px; display: block; }
+#day { display: block; font-size: 18px; margin-top: 6px; }
+.symbol { display: inline-block; width: 16px; height: 12px; border: 2px solid currentColor; border-radius: 2px; margin-right: 7px; position: relative; }
+.symbol.inputs:after { content: "›"; position: absolute; top: -8px; right: 1px; }
+.symbol.screen:after { content: ""; position: absolute; width: 7px; height: 2px; background: currentColor; bottom: -5px; left: 2px; }
+.symbol.game { border-radius: 4px 4px 6px 6px; }
+.dashboard { position: absolute; bottom: 7%; left: 4%; right: 4%; }
+.dock-heading { margin-bottom: 13px; height: 37px; }
+h1 { margin: 0; float: left; font-size: 29px; line-height: 37px; text-shadow: 0 2px 5px #111; }
+#library-button { float: right; border-radius: 8px; font-size: 17px; padding: 7px 11px; }
+#library-button span { margin-left: 5px; }
+#library-button, .app, .panel button { color: #f5f5f5; background: #0b0b0b; border: 1px solid #4b4b4b; }
+.favorites { font-size: 0; margin: 0 -5px; white-space: nowrap; }
+.favorites .app { width: calc(14.2857% - 10px); margin: 0 5px; vertical-align: top; }
+.app {
+  display: inline-block; height: 6.9vw; min-height: 54px; padding: 4px; border-radius: 9px;
+  position: relative; overflow: hidden; text-align: center; font-size: 17px; white-space: nowrap;
+  -webkit-transition: -webkit-transform .13s ease; transition: transform .13s ease;
+}
+.app:focus { z-index: 1; border-color: #fff; -webkit-transform: scale(1.04); transform: scale(1.04); }
+button:focus { outline: 2px solid #fff; outline-offset: 2px; }
+.app:focus { outline: 0; box-shadow: 0 0 0 2px #fff; }
+.quick button:focus { outline-color: #161616; }
+.app img { width: 77%; max-width: 170px; max-height: 85%; vertical-align: middle; object-fit: contain; }
+.logo { vertical-align: middle; text-align: center; letter-spacing: -.04em; }
+.netflix { letter-spacing: .09em; }
+.prime { line-height: 1; }
+.prime:after { content: ""; display: block; width: 43%; height: 6px; border-bottom: 2px solid #b7b7b7; border-radius: 50%; margin: 0 auto; }
+.hbo .logo { font-size: 1.15em; }
+.play { position: relative; display: inline-block; vertical-align: middle; border-radius: 4px; width: 20px; height: 14px; margin-right: 5px; background: #eee; line-height: 14px; color: #111; font: 10px/14px Arial, sans-serif; }
+.play:after { content: ""; position: absolute; left: 8px; top: 4px; border: 3px solid transparent; border-right: 0; border-left: 5px solid #111; }
+.music .play:after { left: 6px; top: 5px; }
+.music .play { border-radius: 50%; width: 15px; height: 15px; }
+.overlay { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.64); }
+.panel { position: absolute; top: 17%; left: 19%; width: 62%; max-height: 69%; overflow: auto; background: #151515; padding: 22px; border: 1px solid #555; border-radius: 13px; }
+.panel header { overflow: hidden; margin-bottom: 17px; }
+.panel h2 { float: left; margin: 0; font-size: 28px; }
+.panel header button { float: right; padding: 6px 10px; border-radius: 6px; font-size: 16px; }
+.panel-content .app { width: 31.33%; height: 60px; margin: 0 1% 10px; }
+#notice { position: absolute; z-index: 3; left: 4%; bottom: 1%; margin: 0; padding: 8px 14px; color: #fff; background: #151515; border-radius: 6px; font-size: 16px; }
+@media (min-width: 1400px) {
+  .top button, .network { font-size: 23px; }
+  .app { font-size: 24px; }
+  h1 { font-size: 34px; }
+}
+@media (max-width: 1000px) {
+  .app { font-size: 14px; }
+  .top button, .network { font-size: 16px; padding: 7px 9px; }
+  #time { font-size: 42px; }
+  #day { font-size: 15px; }
+}

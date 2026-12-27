@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Cinema</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="quick" id="quick">
+    <button type="button" data-action="inputs"><span class="symbol inputs" aria-hidden="true"></span>Entradas</button>
+    <button type="button" data-app="com.webos.app.livetv"><span class="symbol screen" aria-hidden="true"></span>TV ao Vivo</button>
+    <button type="button" data-action="ps4"><span class="symbol game" aria-hidden="true"></span>PS4</button>
+  </div>
+  <div class="top-right">
+    <span id="network" class="network">Wi-Fi</span>
+    <div class="date"><span id="time"></span><span id="day"></span></div>
+  </div>
+</header>
+<main class="dashboard">
+  <div class="dock-heading">
+    <h1>Favoritos</h1>
+    <button id="library-button" type="button" data-action="library">Todos os apps <span aria-hidden="true">›</span></button>
+  </div>
+  <div id="favorites" class="favorites"></div>
+</main>
+<p id="notice" role="status" aria-live="polite" hidden></p>
+<div id="overlay" class="overlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+    <header><h2 id="panel-title"></h2><button type="button" data-action="close">Fechar</button></header>
+    <div id="panel-content" class="panel-content"></div>
+  </section>
+</div>
+<script src="webOSTV.js"></script>
+<script src="aurora.js"></script>
+</body>
+</html>

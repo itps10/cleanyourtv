@@ -1,0 +1,9 @@
+{
+  "id": "br.igortv.aurora",
+  "version": "1.0.0",
+  "vendor": "Aurora",
+  "type": "web",
+  "main": "index.html",
+  "title": "Aurora Cinema",
+  "icon": "icon.png"
+}
