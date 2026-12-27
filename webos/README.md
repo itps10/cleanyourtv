@@ -12,6 +12,23 @@ curl -fsSL https://raw.githubusercontent.com/itps10/cleanyourtv/aurora-lg-webos/
 
 Informe o IPv4 da TV e digite a passphrase exibida nela quando o SSH pedir. O instalador mantém a conexão SSH disponível por até dez minutos de inatividade para reaproveitamento no Termux. Quando o log mostrar `installed`, abra **Aurora Cinema** no Home da LG. Se o log continuar aberto, saia dele com `Ctrl+C`.
 
+## Abrir o Aurora ao ligar a LG
+
+Com o Aurora instalado e o SSH já pareado no Termux, baixe o monitor e inicie com o IP da TV:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/itps10/cleanyourtv/aurora-lg-webos/webos/aurora-ao-ligar.sh -o aurora-ao-ligar.sh && bash aurora-ao-ligar.sh start IP_DA_LG
+```
+
+Digite a passphrase uma vez por inicialização do monitor. O agente SSH guarda a chave em memória enquanto o monitor roda. O monitor abre o Aurora ao ativar e uma vez a cada retorno da porta SSH da LG. Se a TV mantiver a porta SSH acessível em espera, esse modo não detecta o próximo acionamento. O Termux precisa continuar ativo na mesma rede.
+
+```bash
+bash aurora-ao-ligar.sh status
+bash aurora-ao-ligar.sh stop
+```
+
+Use `termux-wake-unlock` após parar o monitor se quiser liberar o wake lock do Termux.
+
 ## Compilar
 
 ```bash
