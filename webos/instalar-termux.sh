@@ -55,18 +55,19 @@ if [[ "$remote_size" != "$local_size" ]]; then
 fi
 printf 'Pacote recebido. %s bytes.\n' "$local_size"
 
-printf '%s\n' '3/3 Instalando no webOS.'
+printf '%s\n' '3/3 Instalando no webOS. Aguarde até 25 segundos.'
 install_request=$(cat <<'REMOTE'
-/usr/bin/luna-send-pub -i -f luna://com.webos.appInstallService/dev/install '{"id":"com.ares.defaultName","ipkUrl":"/media/developer/temp/aurora-cinema-lg.ipk","subscribe":true}'
+/usr/bin/luna-send-pub -i luna://com.webos.appInstallService/dev/install '{"id":"com.ares.defaultName","ipkUrl":"/media/developer/temp/aurora-cinema-lg.ipk","subscribe":true}'
 REMOTE
 )
-if ! timeout 30s ssh -n "${ssh_options[@]}" "$target" "$install_request" | tee "$tmp_dir/luna.log"; then
+# O luna-send interativo encerra ao receber EOF na entrada.
+if ! timeout 25s ssh "${ssh_options[@]}" "$target" "$install_request" < <(sleep 20) | tee "$tmp_dir/luna.log"; then
   printf '%s\n' 'Verificando o registro do app na LG.'
 fi
 
 list_request="/usr/bin/luna-send-pub -n 1 -f luna://com.webos.applicationManager/dev/listApps '{}'"
 if grep -Eiq '"state"[[:space:]]*:[[:space:]]*"(installed|success)"' "$tmp_dir/luna.log" ||
-   timeout 8s ssh -n "${ssh_options[@]}" "$target" "$list_request" | grep -q 'br[.]igortv[.]aurora'; then
+   timeout 8s ssh "${ssh_options[@]}" "$target" "$list_request" < <(sleep 5) | grep -q 'br[.]igortv[.]aurora'; then
   printf '%s\n' 'Aurora Cinema instalado. Abra o app pelo Home da LG.'
 else
   printf '%s\n' 'A LG não confirmou a instalação. Confira a resposta do webOS acima.' >&2
